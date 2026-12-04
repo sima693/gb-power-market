@@ -1,3 +1,11 @@
+output "api_url" {
+  value = "https://${azurerm_container_app.api.ingress[0].fqdn}"
+}
+
+output "site_url" {
+  value = local.site_origin
+}
+
 output "registry_login_server" {
   value = azurerm_container_registry.main.login_server
 }

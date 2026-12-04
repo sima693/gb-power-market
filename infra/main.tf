@@ -8,6 +8,10 @@ provider "azurerm" {
   subscription_id = var.subscription_id
 }
 
+provider "azapi" {
+  subscription_id = var.subscription_id
+}
+
 resource "azurerm_resource_group" "main" {
   name     = "gb-power-rg"
   location = "spaincentral"
@@ -60,4 +64,7 @@ resource "azurerm_container_registry" "main" {
   location            = azurerm_resource_group.main.location
   sku                 = "Basic"
   admin_enabled       = true
+  tags = {
+    Monitoring = "None"
+  }
 }

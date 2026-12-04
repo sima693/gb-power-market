@@ -103,8 +103,10 @@ Collector tests replay JSON saved from the live APIs on 3 December 2026 (`backen
 
 **Collection runs beside the API.** The `schedule` service collects every 30 minutes (`COLLECT_INTERVAL_SECONDS`), for every region, on the same machine as the API. The database does not have to accept connections from the internet. `.github/workflows/collect.yml` is a manual backup you start by hand; it is not on a timer, because a second timer would collect twice and would store the database password in GitHub. The latest half-hour is published just after it ends, so each run asks for yesterday and today. IRIS, the push feed, can upsert into the same tables later.
 
-## Not in this version
+## Running in Azure
 
-Cloud deploy, Terraform, and the written daily market brief. The CI workflow does not deploy yet.
+The API, the half-hour collector, and the dashboard are in the Spain Central resource group `gb-power-rg`. Terraform for that lives in `infra/`. GitHub Actions does not deploy it, because this tenant cannot register an application. Apply from a machine signed in with `az login`.
+
+The written daily market brief is not in this version.
 
 The database password in `docker-compose.yml` is for local use.

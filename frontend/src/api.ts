@@ -87,8 +87,10 @@ export const REGIONS: { code: string; name: string }[] = [
   { code: "P", name: "North Scotland" },
 ];
 
+const apiBase = import.meta.env.VITE_API_BASE ?? "/api";
+
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`/api${path}`);
+  const response = await fetch(`${apiBase}${path}`);
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
     try {
