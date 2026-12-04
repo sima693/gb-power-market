@@ -51,3 +51,13 @@ resource "azurerm_postgresql_flexible_server_database" "main" {
 # Azure services are allowed by the firewall rule allow-azure-services
 # (0.0.0.0 to 0.0.0.0) on this server. The Azure provider cannot read that
 # rule back, so it is not managed here. It already exists on the server.
+
+# Basic is the smallest registry. Admin login is used because this tenant
+# cannot register an application for a token-based pull.
+resource "azurerm_container_registry" "main" {
+  name                = "gbpowerspc6e58670e"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  sku                 = "Basic"
+  admin_enabled       = true
+}
