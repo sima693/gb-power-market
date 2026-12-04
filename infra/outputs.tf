@@ -1,0 +1,8 @@
+output "database_host" {
+  value = azurerm_postgresql_flexible_server.main.fqdn
+}
+
+output "database_url" {
+  value     = "postgresql+psycopg://gbpower:${random_password.db.result}@${azurerm_postgresql_flexible_server.main.fqdn}:5432/gbpower?sslmode=require"
+  sensitive = true
+}

@@ -1,0 +1,304 @@
+:root {
+  color: #1c1915;
+  background: #f3efe6;
+  font-family: "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+
+h2,
+h3 {
+  margin: 0 0 4px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: #5c564c;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.region,
+.controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #5c564c;
+}
+
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #d9d1c3;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e4dccf;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.when {
+  margin: 0;
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+}
+
+.when span {
+  display: block;
+  margin-top: 4px;
+  color: #5c564c;
+  font-size: 1rem;
+}
+
+.price {
+  margin: 8px 0 0;
+  font-size: 3rem;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.price span {
+  margin-left: 8px;
+  font-size: 1.1rem;
+  color: #5c564c;
+}
+
+.cost {
+  margin: 8px 0 0;
+  max-width: 36rem;
+}
+
+.controls {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preset {
+  font: inherit;
+  border: 1px solid #d9d1c3;
+  background: #faf7f2;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.preset.on {
+  background: #1f7a4d;
+  border-color: #1f7a4d;
+  color: #fff;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+}
+
+.note,
+.empty {
+  color: #5c564c;
+  font-size: 0.92rem;
+}
+
+.banner {
+  background: #f8e8e4;
+  color: #7a241c;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.bars {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 160px;
+  margin-top: 12px;
+}
+
+.bar-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.zero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 1px;
+  background: #1c1915;
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 1px;
+  background: #d7c4a3;
+  border-radius: 2px 2px 0 0;
+}
+
+.bar.negative {
+  background: #8a4b3c;
+  border-radius: 0 0 2px 2px;
+}
+
+.updated {
+  margin: 6px 0 0;
+  color: #5c564c;
+  font-size: 0.92rem;
+}
+
+.updated.stale {
+  color: #7a241c;
+}
+
+.legal {
+  margin-top: 28px;
+  color: #5c564c;
+  font-size: 0.85rem;
+}
+
+.bar.chosen {
+  background: #1f7a4d;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  color: #5c564c;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-chart section + section {
+  margin-top: 16px;
+}
+
+.mix-summary {
+  margin-top: 0;
+}
+
+.stack-chart {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 160px;
+}
+
+.stack {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+}
+
+.stack span {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.fuel-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fuel-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #f0e9de;
+  padding-bottom: 4px;
+}
+
+.mw {
+  font-variant-numeric: tabular-nums;
+  color: #5c564c;
+}
+
+@media (max-width: 800px) {
+  .top,
+  .answer,
+  .grid {
+    display: block;
+  }
+
+  .region {
+    margin-top: 16px;
+  }
+
+  .controls {
+    margin-top: 16px;
+  }
+}

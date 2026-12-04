@@ -1,0 +1,71 @@
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_USER: gbpower
+      POSTGRES_PASSWORD: gbpower
+      POSTGRES_DB: gbpower
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/001-timescale.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gbpower -d gbpower"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://gbpower:gbpower@db:5432/gbpower
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["python", "-m", "app.migrate"]
+    restart: "no"
+
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://gbpower:gbpower@db:5432/gbpower
+      AGILE_PRODUCT_CODE: ${AGILE_PRODUCT_CODE:-auto}
+      DEFAULT_GSP: ${DEFAULT_GSP:-C}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  schedule:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://gbpower:gbpower@db:5432/gbpower
+      AGILE_PRODUCT_CODE: ${AGILE_PRODUCT_CODE:-auto}
+      DEFAULT_GSP: ${DEFAULT_GSP:-C}
+      COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-1800}
+      COLLECT_REGIONS: ${COLLECT_REGIONS:-all}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["python", "-m", "app.schedule"]
+    restart: unless-stopped
+
+  collect:
+    profiles: ["collect"]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://gbpower:gbpower@db:5432/gbpower
+      AGILE_PRODUCT_CODE: ${AGILE_PRODUCT_CODE:-auto}
+      DEFAULT_GSP: ${DEFAULT_GSP:-C}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    entrypoint: ["python", "-m", "app.collect"]
+    command: ["--source", "all"]
+
+volumes:
+  pgdata:
