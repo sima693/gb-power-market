@@ -1,4 +1,5 @@
 import type { DemandPeriod, GenerationPeriod } from "./api";
+import { EnergyTiles } from "./EnergyTiles";
 import { londonTime } from "./time";
 
 const GROUPS = ["Nuclear", "Biomass", "Gas", "Hydro", "Wind", "Other"] as const;
@@ -55,6 +56,7 @@ export function MixPanel({ periods, demand }: Props) {
         {latestDemand ? ` National demand ${latestDemand.indo_mw.toLocaleString("en-GB")} MW.` : ""}{" "}
         {flow >= 0 ? "Net import" : "Net export"} {Math.abs(flow).toLocaleString("en-GB")} MW.
       </p>
+      <EnergyTiles period={latest} />
       <div className="stack-chart" role="img" aria-label="Generation through the day by fuel group">
         {stacks.map((stack, index) => {
           let cursor = 0;
@@ -85,14 +87,17 @@ export function MixPanel({ periods, demand }: Props) {
           </li>
         ))}
       </ul>
-      <ul className="fuel-list">
-        {fuels.map((fuel) => (
-          <li key={fuel.fuel_type}>
-            <span>{fuel.label}</span>
-            <span className="mw">{fuel.generation_mw.toLocaleString("en-GB")} MW</span>
-          </li>
-        ))}
-      </ul>
+      <details className="fuel-details">
+        <summary>Every source, in MW</summary>
+        <ul className="fuel-list">
+          {fuels.map((fuel) => (
+            <li key={fuel.fuel_type}>
+              <span>{fuel.label}</span>
+              <span className="mw">{fuel.generation_mw.toLocaleString("en-GB")} MW</span>
+            </li>
+          ))}
+        </ul>
+      </details>
       <p className="note">FUELHH has no embedded solar series.</p>
     </div>
   );

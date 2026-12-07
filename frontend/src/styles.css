@@ -287,6 +287,174 @@ input {
   color: #5c564c;
 }
 
+.energy-tiles {
+  --tile-bg: #faf7f2;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.energy-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--tile-bg);
+  border: 1px solid #ece4d6;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.energy-icon svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+
+.energy-text {
+  display: grid;
+  line-height: 1.2;
+}
+
+.energy-label {
+  color: #5c564c;
+  font-size: 0.8rem;
+}
+
+.energy-value {
+  white-space: nowrap;
+  color: #1c1915;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-mw {
+  color: #5c564c;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-tiles .spin {
+  animation: energy-spin linear infinite;
+}
+
+.energy-tiles .flicker {
+  animation: energy-flicker ease-in-out infinite alternate;
+}
+
+.energy-tiles .sway {
+  animation: energy-sway ease-in-out infinite alternate;
+}
+
+.energy-tiles .bob {
+  animation: energy-bob ease-in-out infinite alternate;
+}
+
+.energy-tiles .rise {
+  animation: energy-rise ease-in-out infinite alternate;
+}
+
+.energy-tiles .fall {
+  animation: energy-fall ease-in-out infinite alternate;
+}
+
+.energy-tiles .dash {
+  animation: energy-dash linear infinite;
+}
+
+.energy-tiles .pulse {
+  animation: energy-pulse ease-in-out infinite alternate;
+}
+
+.energy-tiles.paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes energy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes energy-flicker {
+  from {
+    transform: scale(0.92, 0.9);
+  }
+  to {
+    transform: scale(1.06, 1.12);
+  }
+}
+
+@keyframes energy-sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes energy-bob {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes energy-rise {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes energy-fall {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes energy-dash {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@keyframes energy-pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energy-tiles * {
+    animation: none !important;
+  }
+}
+
+.fuel-details {
+  margin-top: 14px;
+}
+
+.fuel-details summary {
+  cursor: pointer;
+  color: #5c564c;
+  font-size: 0.9rem;
+}
+
 @media (max-width: 800px) {
   .top,
   .answer,
@@ -300,5 +468,23 @@ input {
 
   .controls {
     margin-top: 16px;
+  }
+
+  .energy-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .energy-tile {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .energy-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .energy-value {
+    font-size: 1.05rem;
   }
 }
