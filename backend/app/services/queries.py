@@ -5,7 +5,7 @@ from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AgilePrice, DemandOutturn, GenerationOutturn, SystemPrice
+from app.models import AgilePrice, CarbonIntensity, DemandOutturn, GenerationOutturn, SystemPrice
 
 
 def agile_between(
@@ -53,5 +53,24 @@ def demand_on(session: Session, settlement_date: date) -> list[DemandOutturn]:
             select(DemandOutturn)
             .where(DemandOutturn.settlement_date == settlement_date)
             .order_by(DemandOutturn.settlement_period)
+        )
+    )
+
+
+def carbon_between(
+    session: Session,
+    region_id: int,
+    start: datetime,
+    end: datetime,
+) -> list[CarbonIntensity]:
+    return list(
+        session.scalars(
+            select(CarbonIntensity)
+            .where(
+                CarbonIntensity.region_id == region_id,
+                CarbonIntensity.start_time >= start,
+                CarbonIntensity.start_time < end,
+            )
+            .order_by(CarbonIntensity.start_time)
         )
     )

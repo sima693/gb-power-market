@@ -9,6 +9,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from app.alerts import build_sender
+from app.alerts_api import router as alerts_router
 from app.api import router
 from app.config import Settings
 from app.db import build_session_factory, upgrade_schema
@@ -55,12 +57,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = factory
+    app.state.email_sender = build_sender(settings)
+    app.state.subscribe_limiter = SlidingWindowLimiter(
+        settings.alert_subscribe_per_hour, window_seconds=3600
+    )
     if settings.cors_origin_list:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origin_list,
-            allow_methods=["GET"],
-            allow_headers=["*"],
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
         )
     if settings.rate_limit_per_minute > 0:
         app.add_middleware(
@@ -68,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             limiter=SlidingWindowLimiter(settings.rate_limit_per_minute),
         )
     app.include_router(router)
+    app.include_router(alerts_router)
     return app
 
 

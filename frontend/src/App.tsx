@@ -1,19 +1,28 @@
 import { useEffect, useState } from "react";
+import { AlertLanding, AlertSignup } from "./Alerts";
 import {
   REGIONS,
   getAgile,
+  getCarbonForecast,
   getCheapest,
   getDemand,
+  getGreenest,
   getMix,
   getUpdated,
   type AgileSlot,
+  type CarbonSlot,
   type CheapestWindow,
   type DemandPeriod,
   type GenerationPeriod,
+  type GreenestWindow,
 } from "./api";
+import { InterconnectorMap } from "./InterconnectorMap";
 import { MixPanel } from "./MixPanel";
-import { PriceChart } from "./PriceChart";
+import { Timeline } from "./Timeline";
 import { londonDateKey, londonDateLabel, londonTime, londonToday, shiftDate } from "./time";
+
+type Mode = "cheapest" | "greenest";
+const CARBON_ATTRIBUTION = "Carbon intensity forecasts from carbonintensity.org.uk, CC BY 4.0";
 
 const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
 
@@ -64,6 +73,10 @@ export function App() {
   const [marketError, setMarketError] = useState<string | null>(null);
   const [windowError, setWindowError] = useState<string | null>(null);
   const [loadingMarket, setLoadingMarket] = useState(true);
+  const [mode, setMode] = useState<Mode>("cheapest");
+  const [carbon, setCarbon] = useState<CarbonSlot[]>([]);
+  const [greenResult, setGreenResult] = useState<GreenestWindow | null>(null);
+  const [greenError, setGreenError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +131,40 @@ export function App() {
     };
   }, [region, hours, kwh]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setCarbon([]);
+    getCarbonForecast(region)
+      .then((forecast) => {
+        if (!cancelled) setCarbon(forecast.slots);
+      })
+      .catch(() => {
+        if (!cancelled) setCarbon([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [region]);
+
+  useEffect(() => {
+    if (mode !== "greenest" || !validHours(hours) || !Number.isFinite(kwh) || kwh < 0) return;
+    let cancelled = false;
+    setGreenError(null);
+    getGreenest(region, hours, kwh)
+      .then((result) => {
+        if (!cancelled) setGreenResult(result);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setGreenResult(null);
+          setGreenError(error instanceof Error ? error.message : "Could not find a window");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, region, hours, kwh]);
+
   const regionName = REGIONS.find((item) => item.code === region)?.name ?? region;
   const freshness = pricesUpdated(agileFetchedAt);
   const answer =
@@ -127,13 +174,25 @@ export function App() {
     windowResult.kwh === kwh
       ? windowResult
       : null;
+  const green =
+    greenResult && greenResult.region === region && greenResult.hours === hours && greenResult.kwh === kwh
+      ? greenResult
+      : null;
+  const latestPeriod = periods.length > 0 ? periods[periods.length - 1] : null;
+  const pricePoints = [...todaySlots, ...tomorrowSlots].map((slot) => ({
+    start: slot.valid_from,
+    end: slot.valid_to,
+    value: slot.value_inc_vat,
+  }));
+  const carbonPoints = carbon.map((slot) => ({ start: slot.start, end: slot.end, value: slot.g_per_kwh }));
 
   return (
     <div className="page">
+      <AlertLanding />
       <header className="top">
         <div>
           <p className="eyebrow">Great Britain</p>
-          <h1>When is electricity cheapest?</h1>
+          <h1>{mode === "cheapest" ? "When is electricity cheapest?" : "When is electricity greenest?"}</h1>
           {freshness ? <p className={freshness.stale ? "updated stale" : "updated"}>{freshness.text}</p> : null}
         </div>
         <label className="region">
@@ -150,26 +209,68 @@ export function App() {
 
       <section className="card answer">
         <div>
-          <p className="eyebrow">Cheapest {hours} hour window · {regionName}</p>
-          {answer ? (
+          <div className="mode" role="group" aria-label="What to optimise for">
+            <button
+              type="button"
+              className={mode === "cheapest" ? "preset on" : "preset"}
+              aria-pressed={mode === "cheapest"}
+              onClick={() => setMode("cheapest")}
+            >
+              Cheapest
+            </button>
+            <button
+              type="button"
+              className={mode === "greenest" ? "preset on" : "preset"}
+              aria-pressed={mode === "greenest"}
+              onClick={() => setMode("greenest")}
+            >
+              Greenest
+            </button>
+          </div>
+          <p className="eyebrow">
+            {mode === "cheapest" ? "Cheapest" : "Lowest-carbon"} {hours} hour window · {regionName}
+          </p>
+          {mode === "cheapest" ? (
+            answer ? (
+              <>
+                <p className="when">
+                  {londonTime(answer.start)}–{londonTime(answer.end)}
+                  <span> {londonDateLabel(londonDateKey(answer.start))}</span>
+                </p>
+                <p className="price">
+                  {answer.average_pence_per_kwh.toFixed(1)}
+                  <span>p/kWh</span>
+                </p>
+                {answer.estimated_cost_pence !== null ? (
+                  <p className="cost">
+                    About {answer.estimated_cost_pence.toFixed(0)}p ({money(answer.estimated_cost_pence)}) for {kwh} kWh,
+                    spread evenly across the window.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="when">{windowError ?? "Looking for the cheapest window…"}</p>
+            )
+          ) : green ? (
             <>
               <p className="when">
-                {londonTime(answer.start)}–{londonTime(answer.end)}
-                <span> {londonDateLabel(londonDateKey(answer.start))}</span>
+                {londonTime(green.start)}–{londonTime(green.end)}
+                <span> {londonDateLabel(londonDateKey(green.start))}</span>
               </p>
               <p className="price">
-                {answer.average_pence_per_kwh.toFixed(1)}
-                <span>p/kWh</span>
+                {Math.round(green.average_g_per_kwh)}
+                <span>gCO₂/kWh forecast</span>
               </p>
-              {answer.estimated_cost_pence !== null ? (
-                <p className="cost">
-                  About {answer.estimated_cost_pence.toFixed(0)}p ({money(answer.estimated_cost_pence)}) for {kwh} kWh,
-                  spread evenly across the window.
-                </p>
-              ) : null}
+              <p className="cost">
+                {green.estimated_cost_pence !== null && green.average_pence_per_kwh !== null
+                  ? `Agile price then: ${green.average_pence_per_kwh.toFixed(1)}p/kWh, about ${money(
+                      green.estimated_cost_pence,
+                    )} for ${kwh} kWh.`
+                  : "Agile prices for this window aren't published yet."}
+              </p>
             </>
           ) : (
-            <p className="when">{windowError ?? "Looking for the cheapest window…"}</p>
+            <p className="when">{greenError ?? "Looking for the greenest window…"}</p>
           )}
         </div>
         <form
@@ -223,18 +324,33 @@ export function App() {
 
       <div className="grid">
         <section className="card">
-          <h2>Agile prices</h2>
-          <p className="note">{tariff || "Octopus Agile"} · pence per kWh, as published.</p>
+          <h2>{mode === "cheapest" ? "Agile prices" : "Carbon intensity forecast"}</h2>
+          <p className="note">
+            {mode === "cheapest"
+              ? `${tariff || "Octopus Agile"} · pence per kWh, as published.`
+              : `${regionName} · grams of CO₂ per kWh, forecast.`}
+          </p>
           {loadingMarket ? (
-            <p className="empty">Loading prices…</p>
-          ) : (
-            <PriceChart
-              days={[
-                { date: today, slots: todaySlots },
-                { date: tomorrow, slots: tomorrowSlots },
-              ]}
+            <p className="empty">Loading…</p>
+          ) : mode === "cheapest" ? (
+            <Timeline
+              points={pricePoints}
+              format={(value) => `${value.toFixed(value % 1 === 0 ? 0 : 1)}p`}
+              unitLabel="Pence per kWh"
               windowStart={answer?.start}
               windowEnd={answer?.end}
+              windowLabel="Cheapest window"
+              ariaLabel={`Agile prices from now for ${regionName}`}
+            />
+          ) : (
+            <Timeline
+              points={carbonPoints}
+              format={(value) => `${Math.round(value)}g`}
+              unitLabel="Grams of CO₂ per kWh"
+              windowStart={green?.start}
+              windowEnd={green?.end}
+              windowLabel="Greenest window"
+              ariaLabel={`Carbon intensity forecast from now for ${regionName}`}
             />
           )}
         </section>
@@ -251,7 +367,26 @@ export function App() {
           )}
         </section>
       </div>
-      <footer className="legal">{attribution}</footer>
+      <div className="grid lower">
+        <section className="card">
+          <h2>Imports and exports</h2>
+          <p className="note">Power flowing through Britain's interconnectors, latest half-hour.</p>
+          {loadingMarket || !latestPeriod ? (
+            <p className="empty">Loading interconnectors…</p>
+          ) : (
+            <InterconnectorMap period={latestPeriod} />
+          )}
+        </section>
+        <section className="card">
+          <h2>Price alerts</h2>
+          <AlertSignup region={region} regionName={regionName} />
+        </section>
+      </div>
+      <footer className="legal">
+        {attribution}
+        <br />
+        {CARBON_ATTRIBUTION}
+      </footer>
     </div>
   );
 }

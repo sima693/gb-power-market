@@ -2,10 +2,14 @@
 
 A small read-only API for the GB electricity market and Octopus Agile, the household tariff whose price changes every half hour.
 
-It answers two questions:
+It answers four questions:
 
 - What did the system price, the generation mix, and demand do on a given settlement day?
 - For a home on Agile, when is the cheapest stretch to run a load for N hours?
+- When is the lowest-carbon stretch, and what would Agile charge for it?
+- Which way is power flowing through Britain's interconnectors right now?
+
+Visitors can also ask for one email a day when Agile prices drop to a price they choose.
 
 The dashboard is a React app in `frontend`. It reads this API.
 
@@ -17,10 +21,13 @@ The dashboard is a React app in `frontend`. It reads this API.
 | System buy and sell price | Elexon `DISEBSP` | £/MWh | The official imbalance price, inside the BMRS open licence |
 | Generation by fuel | Elexon `FUELHH` | MW | Half-hourly wind, gas, nuclear, and the interconnectors |
 | Demand | Elexon `INDO` and `ITSDO` | MW | National demand and transmission-system demand |
+| Carbon intensity forecast | Carbon Intensity API, regional `fw48h`, no API key | gCO2/kWh | 48 hours ahead for each Agile region; CC BY 4.0 |
 
 Market Index prices (the day-ahead exchange price) are deliberately not collected. Elexon publishes them, but the open licence does not cover that series; the exchanges do. System price is the Elexon series, and the API also returns it converted to pence/kWh (£/MWh ÷ 10) so it can be read next to Agile.
 
 FUELHH has no solar figure. Embedded solar is not in that metered mix.
+
+Each Agile region maps to one Carbon Intensity region (the DNO licence areas), in `app/regions.py`. The live API returns a region's `data` as an object, while its docs show a one-item list; the parser accepts both. The site credits the forecasts as `carbonintensity.org.uk, CC BY 4.0`.
 
 Elexon responses are reproduced with the attribution `Contains BMRS data © Elexon Limited copyright and database right`.
 
@@ -103,9 +110,15 @@ Collector tests replay JSON saved from the live APIs on 3 December 2026 (`backen
 
 **Collection runs beside the API.** The `schedule` service collects every 30 minutes (`COLLECT_INTERVAL_SECONDS`), for every region, on the same machine as the API. The database does not have to accept connections from the internet. `.github/workflows/collect.yml` is a manual backup you start by hand; it is not on a timer, because a second timer would collect twice and would store the database password in GitHub. The latest half-hour is published just after it ends, so each run asks for yesterday and today. IRIS, the push feed, can upsert into the same tables later.
 
+**Greenest window is the cheapest-window search on a different number.** Same contiguous-run rule, same tie-break, on forecast gCO2/kWh. The answer also says what Agile charges in that window when those prices are published.
+
+**Price alerts are privacy-first and safe against email scanners.** Sign-up is double opt-in. Only the email, region, threshold and timestamps are stored. The confirmation token is stored as a SHA-256 hash. Unsubscribe links carry an HMAC signature (`ALERT_SECRET`), so nobody can cancel someone else's alert, and unsubscribing deletes the row. Links in emails open a page with a button rather than acting directly, because mail scanners pre-open links. Every alert has `List-Unsubscribe` and one-click `List-Unsubscribe-Post` headers. Sign-up answers the same whether or not the address exists, has a per-visitor hourly limit, and a 10-minute resend cooldown. Unconfirmed sign-ups are deleted after 48 hours. Alerts run after each Agile collection and send at most one email per subscriber per London day. Locally, `EMAIL_BACKEND=console` prints the emails in the `schedule` logs.
+
+**The interconnector map is simplified on purpose.** A coastline of about 70 real points, projected with the east-west scale corrected for latitude, and each cable drawn from its real landing point. FUELHH's sign convention is kept: positive is import into GB.
+
 ## Running in Azure
 
-The API, the half-hour collector, and the dashboard are in the Spain Central resource group `gb-power-rg`. Terraform for that lives in `infra/`. GitHub Actions does not deploy it, because this tenant cannot register an application. Apply from a machine signed in with `az login`.
+The API, the half-hour collector, the dashboard and the alert email service (Azure Communication Services with an Azure-managed sending domain, data kept in the UK) are in the resource group `gb-power-rg`. Terraform for that lives in `infra/`. GitHub Actions does not deploy it, because this tenant cannot register an application. Apply from a machine signed in with `az login`.
 
 The written daily market brief is not in this version.
 

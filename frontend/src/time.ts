@@ -45,3 +45,15 @@ export function londonDateLabel(isoDate: string): string {
     month: "long",
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 }
+
+export function londonWeekday(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: LONDON, weekday: "short" }).format(new Date(iso));
+}
+
+export function londonHour(iso: string): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: LONDON, hour: "2-digit", hourCycle: "h23" }).format(
+      new Date(iso),
+    ),
+  );
+}

@@ -35,6 +35,11 @@ services:
       AGILE_PRODUCT_CODE: ${AGILE_PRODUCT_CODE:-auto}
       DEFAULT_GSP: ${DEFAULT_GSP:-C}
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      # Price alerts locally: emails are printed in the logs, not sent.
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+      ALERT_SECRET: ${ALERT_SECRET:-local-development-only-secret}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:5173}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -48,6 +53,11 @@ services:
       DEFAULT_GSP: ${DEFAULT_GSP:-C}
       COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-1800}
       COLLECT_REGIONS: ${COLLECT_REGIONS:-all}
+      # Price alerts locally: emails are printed in the logs, not sent.
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+      ALERT_SECRET: ${ALERT_SECRET:-local-development-only-secret}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:5173}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
       migrate:
         condition: service_completed_successfully

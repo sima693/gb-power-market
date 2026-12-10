@@ -55,6 +55,7 @@ export type Updated = {
   generation_fetched_at: string | null;
   demand_fetched_at: string | null;
   system_price_fetched_at: string | null;
+  carbon_fetched_at?: string | null;
 };
 
 export type CheapestWindow = {
@@ -127,4 +128,72 @@ export function getCheapest(region: string, hours: number, kwh: number): Promise
     kwh: String(kwh),
   });
   return getJson(`/agile/cheapest-window?${params.toString()}`);
+}
+
+export type CarbonSlot = { start: string; end: string; g_per_kwh: number; index: string };
+
+export type CarbonForecast = {
+  region: string;
+  unit: string;
+  attribution: string;
+  slots: CarbonSlot[];
+};
+
+export type GreenestWindow = {
+  region: string;
+  hours: number;
+  start: string;
+  end: string;
+  periods: number;
+  average_g_per_kwh: number;
+  average_pence_per_kwh: number | null;
+  kwh: number | null;
+  estimated_cost_pence: number | null;
+  attribution: string;
+  slots: { start: string; end: string; g_per_kwh: number }[];
+};
+
+export function getCarbonForecast(region: string): Promise<CarbonForecast> {
+  return getJson(`/carbon/forecast?region=${region}`);
+}
+
+export function getGreenest(region: string, hours: number, kwh: number): Promise<GreenestWindow> {
+  const params = new URLSearchParams({ region, hours: String(hours), kwh: String(kwh) });
+  return getJson(`/carbon/greenest-window?${params.toString()}`);
+}
+
+async function postJson<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${apiBase}${path}`, {
+    method: "POST",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let payload: { detail?: unknown } = {};
+  try {
+    payload = (await response.json()) as { detail?: unknown };
+  } catch {
+    // The body was not JSON.
+  }
+  const detail = typeof payload.detail === "string" ? payload.detail : null;
+  if (!response.ok) {
+    throw new Error(detail ?? (response.status === 422 ? "Check the email address and price." : `Request failed (${response.status})`));
+  }
+  return payload as T;
+}
+
+export function subscribeAlert(email: string, region: string, thresholdPence: number) {
+  return postJson<{ detail: string }>("/alerts/subscribe", {
+    email,
+    region,
+    threshold_pence: thresholdPence,
+  });
+}
+
+export function confirmAlert(token: string) {
+  return postJson<{ detail: string }>("/alerts/confirm", { token });
+}
+
+export function unsubscribeAlert(id: string, sig: string) {
+  const params = new URLSearchParams({ id, sig });
+  return postJson<{ detail: string }>(`/alerts/unsubscribe?${params.toString()}`);
 }

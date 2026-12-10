@@ -54,6 +54,7 @@ def ensure_timescale(engine: Engine) -> None:
         "SELECT create_hypertable('system_prices', 'start_time', if_not_exists => TRUE)",
         "SELECT create_hypertable('generation_outturn', 'start_time', if_not_exists => TRUE)",
         "SELECT create_hypertable('demand_outturn', 'start_time', if_not_exists => TRUE)",
+        "SELECT create_hypertable('carbon_intensity', 'start_time', if_not_exists => TRUE)",
     ]
     for statement in statements:
         try:

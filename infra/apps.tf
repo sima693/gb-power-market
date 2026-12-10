@@ -1,5 +1,5 @@
 locals {
-  api_image = "${azurerm_container_registry.main.login_server}/gbpower-api:1"
+  api_image = "${azurerm_container_registry.main.login_server}/gbpower-api:2"
   # Blob static sites are not in the Container Apps region list this
   # subscription allows, so the dashboard is a storage website in Spain Central.
   site_origin = trimsuffix(azurerm_storage_account.web.primary_web_endpoint, "/")
@@ -44,6 +44,16 @@ resource "azurerm_container_app" "api" {
   secret {
     name  = "registry-password"
     value = azurerm_container_registry.main.admin_password
+  }
+
+  secret {
+    name  = "acs-connection-string"
+    value = azurerm_communication_service.alerts.primary_connection_string
+  }
+
+  secret {
+    name  = "alert-secret"
+    value = random_password.alert_secret.result
   }
 
   registry {
@@ -91,6 +101,30 @@ resource "azurerm_container_app" "api" {
       env {
         name  = "CORS_ORIGINS"
         value = local.site_origin
+      }
+      env {
+        name  = "EMAIL_BACKEND"
+        value = "azure"
+      }
+      env {
+        name        = "ACS_CONNECTION_STRING"
+        secret_name = "acs-connection-string"
+      }
+      env {
+        name  = "EMAIL_SENDER_ADDRESS"
+        value = local.email_sender
+      }
+      env {
+        name        = "ALERT_SECRET"
+        secret_name = "alert-secret"
+      }
+      env {
+        name  = "PUBLIC_SITE_URL"
+        value = local.site_origin
+      }
+      env {
+        name  = "PUBLIC_API_URL"
+        value = var.public_api_url
       }
     }
   }
@@ -193,6 +227,16 @@ resource "azurerm_container_app_job" "collect" {
     value = azurerm_container_registry.main.admin_password
   }
 
+  secret {
+    name  = "acs-connection-string"
+    value = azurerm_communication_service.alerts.primary_connection_string
+  }
+
+  secret {
+    name  = "alert-secret"
+    value = random_password.alert_secret.result
+  }
+
   registry {
     server               = azurerm_container_registry.main.login_server
     username             = azurerm_container_registry.main.admin_username
@@ -219,6 +263,30 @@ resource "azurerm_container_app_job" "collect" {
       env {
         name  = "COLLECT_REGIONS"
         value = "all"
+      }
+      env {
+        name  = "EMAIL_BACKEND"
+        value = "azure"
+      }
+      env {
+        name        = "ACS_CONNECTION_STRING"
+        secret_name = "acs-connection-string"
+      }
+      env {
+        name  = "EMAIL_SENDER_ADDRESS"
+        value = local.email_sender
+      }
+      env {
+        name        = "ALERT_SECRET"
+        secret_name = "alert-secret"
+      }
+      env {
+        name  = "PUBLIC_SITE_URL"
+        value = local.site_origin
+      }
+      env {
+        name  = "PUBLIC_API_URL"
+        value = var.public_api_url
       }
     }
   }

@@ -8,7 +8,7 @@ requires of a hypertable.
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, Integer, Numeric, String
+from sqlalchemy import Date, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.types import UtcDateTime
@@ -76,3 +76,38 @@ class DemandOutturn(Base):
     indo_mw: Mapped[int] = mapped_column(Integer, nullable=False)
     itsdo_mw: Mapped[int] = mapped_column(Integer, nullable=False)
     fetched_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+
+
+class CarbonIntensity(Base):
+    """Forecast grid carbon intensity for one region and half-hour, in gCO2/kWh."""
+
+    __tablename__ = "carbon_intensity"
+
+    region_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    start_time: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True)
+    end_time: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    forecast_g_per_kwh: Mapped[int] = mapped_column(Integer, nullable=False)
+    intensity_index: Mapped[str] = mapped_column(String(16), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+
+
+class AlertSubscription(Base):
+    """One email address asking to hear about cheap prices in one region.
+
+    Only what the alert needs is kept. The token is stored as a SHA-256 hash,
+    so a leaked table cannot be used to confirm or cancel anyone's alert.
+    Unsubscribing deletes the row; unconfirmed rows are purged after 48 hours.
+    """
+
+    __tablename__ = "alert_subscriptions"
+    __table_args__ = (UniqueConstraint("email", name="uq_alert_subscriptions_email"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    gsp: Mapped[str] = mapped_column(String(1), nullable=False)
+    threshold_pence: Mapped[Decimal] = mapped_column(Numeric(8, 3), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    confirmation_sent_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    last_alerted_for: Mapped[date | None] = mapped_column(Date)

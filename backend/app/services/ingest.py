@@ -4,9 +4,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
+from app.collectors.carbon import parse_carbon
 from app.collectors.elexon import parse_demand, parse_generation, parse_system_prices
 from app.collectors.octopus import parse_agile_rates
-from app.models import AgilePrice, DemandOutturn, GenerationOutturn, SystemPrice
+from app.models import AgilePrice, CarbonIntensity, DemandOutturn, GenerationOutturn, SystemPrice
 from app.services.upsert import upsert
 
 
@@ -50,3 +51,12 @@ def store_demand(
 ) -> int:
     rows = parse_demand(payload, _now(fetched_at))
     return upsert(session, DemandOutturn, rows, ["start_time"])
+
+
+def store_carbon(
+    session: Session,
+    payload: dict,
+    fetched_at: datetime | None = None,
+) -> int:
+    rows = parse_carbon(payload, _now(fetched_at))
+    return upsert(session, CarbonIntensity, rows, ["region_id", "start_time"])

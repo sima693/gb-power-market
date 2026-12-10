@@ -15,6 +15,20 @@ class Settings(BaseSettings):
     default_gsp: str = "C"
     rate_limit_per_minute: int = 60
     cors_origins: str = "http://localhost:5173"
+    collect_carbon: bool = True
+    carbon_base_url: str = "https://api.carbonintensity.org.uk"
+
+    # Price alerts. "disabled" turns the sign-up off; "console" logs emails
+    # instead of sending them (local development); "azure" sends through
+    # Azure Communication Services.
+    email_backend: str = "disabled"
+    acs_connection_string: str = ""
+    email_sender_address: str = ""
+    # Signs unsubscribe links. Must be a long random secret in production.
+    alert_secret: str = ""
+    public_site_url: str = "http://localhost:5173"
+    public_api_url: str = "http://localhost:8000"
+    alert_subscribe_per_hour: int = 5
 
     @property
     def cors_origin_list(self) -> list[str]:
