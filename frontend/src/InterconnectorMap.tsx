@@ -1,4 +1,5 @@
 import type { GenerationPeriod } from "./api";
+import { CHEAP, DEAR, IDLE } from "./colours";
 import { londonTime } from "./time";
 
 // A simplified outline of Great Britain, projected from real coastal
@@ -58,8 +59,8 @@ const LINKS: Link[] = [
   { code: "INTGRNL", name: "Greenlink", country: "Ireland", landing: [-4.95, 51.68], far: [100, 386], label: [4, 374], anchor: "start" },
 ];
 
-const IMPORT = "#2f6f9f";
-const EXPORT = "#c9843d";
+const IMPORT = CHEAP;
+const EXPORT = DEAR;
 
 function seconds(mw: number): number {
   return Math.min(Math.max(3000 / Math.abs(mw), 0.4), 4);
@@ -87,7 +88,7 @@ export function InterconnectorMap({ period }: { period: GenerationPeriod }) {
           const importing = mw > 0;
           // Draw the path in the direction power flows, so the dashes move that way.
           const d = importing ? `M${fx} ${fy} L${lx.toFixed(1)} ${ly.toFixed(1)}` : `M${lx.toFixed(1)} ${ly.toFixed(1)} L${fx} ${fy}`;
-          const colour = idle ? "#b8b0a2" : importing ? IMPORT : EXPORT;
+          const colour = idle ? IDLE : importing ? IMPORT : EXPORT;
           return (
             <g key={link.code}>
               <path d={d} className="ic-cable" stroke={colour} />
@@ -101,7 +102,7 @@ export function InterconnectorMap({ period }: { period: GenerationPeriod }) {
               )}
               <circle cx={lx} cy={ly} r={3} fill={colour} />
               <text x={link.label[0]} y={link.label[1]} textAnchor={link.anchor} className="ic-name">
-                {link.country} · {link.name}
+                {link.name}, {link.country}
               </text>
               <text x={link.label[0]} y={link.label[1] + 14} textAnchor={link.anchor} className="ic-mw" fill={colour}>
                 {idle ? "idle" : `${Math.abs(mw).toLocaleString("en-GB")} MW ${importing ? "in" : "out"}`}
@@ -117,7 +118,7 @@ export function InterconnectorMap({ period }: { period: GenerationPeriod }) {
         <li>
           <i style={{ background: EXPORT }} /> Exporting from GB
         </li>
-        <li>Faster dashes mean bigger flows. Map simplified.</li>
+        <li>Faster dashes mean bigger flows.</li>
       </ul>
       <details className="fuel-details">
         <summary>Every interconnector, in MW</summary>

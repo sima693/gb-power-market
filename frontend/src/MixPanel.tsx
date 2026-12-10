@@ -1,17 +1,9 @@
 import type { DemandPeriod, GenerationPeriod } from "./api";
 import { EnergyTiles } from "./EnergyTiles";
+import { FUEL as COLOURS } from "./colours";
 import { londonTime } from "./time";
 
 const GROUPS = ["Nuclear", "Biomass", "Gas", "Hydro", "Wind", "Other"] as const;
-
-const COLOURS: Record<(typeof GROUPS)[number], string> = {
-  Nuclear: "#3d4f73",
-  Biomass: "#6e8b74",
-  Gas: "#c9843d",
-  Hydro: "#4f86a8",
-  Wind: "#1f7a4d",
-  Other: "#8a8175",
-};
 
 function groupOf(fuelType: string): (typeof GROUPS)[number] {
   if (fuelType === "WIND") return "Wind";
@@ -51,12 +43,12 @@ export function MixPanel({ periods, demand }: Props) {
   return (
     <div className="mix">
       <p className="mix-summary">
-        Latest half-hour, {londonTime(latest.start_time)}. Plant output{" "}
-        {latest.generation_mw.toLocaleString("en-GB")} MW.
-        {latestDemand ? ` National demand ${latestDemand.indo_mw.toLocaleString("en-GB")} MW.` : ""}{" "}
-        {flow >= 0 ? "Net import" : "Net export"} {Math.abs(flow).toLocaleString("en-GB")} MW.
+        Power stations {latest.generation_mw.toLocaleString("en-GB")} MW
+        {latestDemand ? `, demand ${latestDemand.indo_mw.toLocaleString("en-GB")} MW` : ""},{" "}
+        {flow >= 0 ? "net imports" : "net exports"} {Math.abs(flow).toLocaleString("en-GB")} MW.
       </p>
       <EnergyTiles period={latest} />
+      <h4 className="minor-head">Through the day so far</h4>
       <div className="stack-chart" role="img" aria-label="Generation through the day by fuel group">
         {stacks.map((stack, index) => {
           let cursor = 0;
@@ -98,7 +90,7 @@ export function MixPanel({ periods, demand }: Props) {
           ))}
         </ul>
       </details>
-      <p className="note">FUELHH has no embedded solar series.</p>
+      <p className="note">Rooftop and other small solar isn't metered here, so it shows up as lower demand instead.</p>
     </div>
   );
 }

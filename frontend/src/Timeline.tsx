@@ -143,21 +143,21 @@ export function Timeline({ points, format, unitLabel, windowStart, windowEnd, wi
       </div>
       <ul className="tl-key">
         <li>
+          <i className="chosen" /> {windowLabel}
+        </li>
+        <li>
           <i className="low" /> Lowest third
         </li>
         <li>
-          <i className="mid" /> Middle
+          <i className="mid" /> Middle third
         </li>
         <li>
           <i className="high" /> Highest third
         </li>
-        <li>
-          <i className="chosen" /> {windowLabel}
-        </li>
       </ul>
       <p className="note">
-        {unitLabel}, from now to {londonWeekday(upcoming[upcoming.length - 1].end)}{" "}
-        {londonTime(upcoming[upcoming.length - 1].end)}. Bars start at zero. Hover for exact values.
+        {unitLabel}, from now until {londonWeekday(upcoming[upcoming.length - 1].end)}{" "}
+        {londonTime(upcoming[upcoming.length - 1].end)}. Hover over a bar for its exact value.
       </p>
     </div>
   );

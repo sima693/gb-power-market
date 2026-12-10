@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { GenerationPeriod } from "./api";
+import { CHEAP, FUEL } from "./colours";
 
 // Each icon moves at a speed taken from the latest half-hour, so the motion
 // carries the data: more wind spins the turbine faster, a bigger
@@ -11,6 +12,7 @@ type Tile = {
   label: string;
   value: string;
   detail: string;
+  share?: number;
   colour: string;
   icon: ReactNode;
 };
@@ -131,7 +133,8 @@ function totals(period: GenerationPeriod) {
 export function buildTiles(period: GenerationPeriod): Tile[] {
   const sum = totals(period);
   const output = Math.max(period.generation_mw, 1);
-  const share = (value: number) => `${Math.round((value / output) * 100)}%`;
+  const fraction = (value: number) => Math.max(value, 0) / output;
+  const share = (value: number) => `${Math.round(fraction(value) * 100)}%`;
   const active = (value: number) => Math.abs(value) >= 50;
   const flow = period.net_interconnector_mw;
   const storage = period.storage_mw;
@@ -142,7 +145,8 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Wind",
       value: share(sum.wind),
       detail: mw(sum.wind),
-      colour: "#1f7a4d",
+      share: fraction(sum.wind),
+      colour: FUEL.Wind,
       icon: <Turbine period={active(sum.wind) ? clamp(9000 / sum.wind, 0.6, 10) : null} />,
     },
     {
@@ -150,7 +154,8 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Gas",
       value: share(sum.gas),
       detail: mw(sum.gas),
-      colour: "#c9843d",
+      share: fraction(sum.gas),
+      colour: FUEL.Gas,
       icon: <Flame period={active(sum.gas) ? clamp(12000 / sum.gas, 0.45, 3) : null} />,
     },
     {
@@ -158,7 +163,8 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Nuclear",
       value: share(sum.nuclear),
       detail: mw(sum.nuclear),
-      colour: "#3d4f73",
+      share: fraction(sum.nuclear),
+      colour: FUEL.Nuclear,
       // Nuclear runs flat out day and night, so it turns slowly and steadily.
       icon: <Atom period={active(sum.nuclear) ? 9 : null} />,
     },
@@ -167,7 +173,8 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Biomass",
       value: share(sum.biomass),
       detail: mw(sum.biomass),
-      colour: "#6e8b74",
+      share: fraction(sum.biomass),
+      colour: FUEL.Biomass,
       icon: <Leaf period={active(sum.biomass) ? clamp(8000 / sum.biomass, 1.5, 5) : null} />,
     },
     {
@@ -175,7 +182,8 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Hydro",
       value: share(sum.hydro),
       detail: mw(sum.hydro),
-      colour: "#4f86a8",
+      share: fraction(sum.hydro),
+      colour: FUEL.Hydro,
       icon: <Droplet period={active(sum.hydro) ? clamp(2000 / sum.hydro, 0.8, 4) : null} />,
     },
     {
@@ -183,7 +191,7 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Pumped storage",
       value: mw(storage),
       detail: storage < 0 ? "pumping water uphill" : active(storage) ? "generating" : "idle",
-      colour: "#4f86a8",
+      colour: FUEL.Hydro,
       icon: <Storage period={active(storage) ? clamp(2000 / Math.abs(storage), 0.8, 4) : null} pumping={storage < 0} />,
     },
     {
@@ -191,7 +199,7 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: flow >= 0 ? "Net imports" : "Net exports",
       value: mw(flow),
       detail: flow >= 0 ? "into GB" : "out of GB",
-      colour: "#5a6f8f",
+      colour: CHEAP,
       icon: <Flow period={active(flow) ? clamp(3000 / Math.abs(flow), 0.4, 4) : null} importing={flow >= 0} />,
     },
     {
@@ -199,11 +207,14 @@ export function buildTiles(period: GenerationPeriod): Tile[] {
       label: "Other",
       value: share(sum.other),
       detail: mw(sum.other),
-      colour: "#8a8175",
+      share: fraction(sum.other),
+      colour: FUEL.Other,
       icon: <Bolt period={active(sum.other) ? 3 : null} />,
     },
   ];
-  return tiles;
+  // Biggest sources first; storage and interconnectors stay at the end.
+  const sources = tiles.filter((tile) => tile.share !== undefined).sort((a, b) => (b.share ?? 0) - (a.share ?? 0));
+  return [...sources, ...tiles.filter((tile) => tile.share === undefined)];
 }
 
 export function EnergyTiles({ period }: { period: GenerationPeriod }) {
@@ -221,13 +232,18 @@ export function EnergyTiles({ period }: { period: GenerationPeriod }) {
   return (
     <ul ref={ref} className={visible ? "energy-tiles" : "energy-tiles paused"} aria-label="Electricity sources in the latest half-hour">
       {buildTiles(period).map((tile) => (
-        <li key={tile.key} className="energy-tile" style={{ color: tile.colour }}>
-          <span className="energy-icon">{tile.icon}</span>
-          <span className="energy-text">
-            <span className="energy-label">{tile.label}</span>
-            <span className="energy-value">{tile.value}</span>
-            <span className="energy-mw">{tile.detail}</span>
+        <li key={tile.key} className="energy-row">
+          <span className="energy-icon" style={{ color: tile.colour }}>
+            {tile.icon}
           </span>
+          <span className="energy-label">{tile.label}</span>
+          <span className="energy-bar" aria-hidden="true">
+            {tile.share !== undefined ? (
+              <i style={{ width: `${Math.max(tile.share * 100, 0.5)}%`, background: tile.colour }} />
+            ) : null}
+          </span>
+          <span className="energy-value">{tile.value}</span>
+          <span className="energy-mw">{tile.detail}</span>
         </li>
       ))}
     </ul>

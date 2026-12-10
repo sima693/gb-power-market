@@ -43,16 +43,22 @@ function pricesUpdated(fetchedAt: string | null): { text: string; stale: boolean
 const PRESETS = [
   { name: "Dishwasher", hours: 1.5, kwh: 1.2 },
   { name: "Washing machine", hours: 1.5, kwh: 1 },
-  { name: "EV, 3 hours", hours: 3, kwh: 21 },
+  { name: "EV charge", hours: 3, kwh: 21 },
 ];
+
+// A select is as wide as its longest option; size it to the chosen one so the
+// sentence reads naturally. Archivo bold averages about 0.55em per character.
+function fitWidth(text: string): string {
+  return `calc(${(text.length * 0.55).toFixed(2)}em + 1.1em)`;
+}
 
 function validHours(hours: number): boolean {
   if (!Number.isFinite(hours) || hours < 0.5 || hours > 24) return false;
   return Math.abs(hours * 2 - Math.round(hours * 2)) < 1e-6;
 }
 
-function money(pence: number): string {
-  return `£${(pence / 100).toFixed(2)}`;
+function pence(value: number): string {
+  return value >= 100 ? `£${(value / 100).toFixed(2)}` : `${Math.round(value)}p`;
 }
 
 export function App() {
@@ -186,208 +192,211 @@ export function App() {
   }));
   const carbonPoints = carbon.map((slot) => ({ start: slot.start, end: slot.end, value: slot.g_per_kwh }));
 
-  return (
-    <div className="page">
-      <AlertLanding />
-      <header className="top">
-        <div>
-          <p className="eyebrow">Great Britain</p>
-          <h1>{mode === "cheapest" ? "When is electricity cheapest?" : "When is electricity greenest?"}</h1>
-          {freshness ? <p className={freshness.stale ? "updated stale" : "updated"}>{freshness.text}</p> : null}
-        </div>
-        <label className="region">
-          Region
-          <select value={region} onChange={(event) => setRegion(event.target.value)}>
-            {REGIONS.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.code} · {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+  const readout =
+    mode === "cheapest"
+      ? answer
+        ? {
+            start: answer.start,
+            end: answer.end,
+            facts: [
+              { term: "Average price", value: `${answer.average_pence_per_kwh.toFixed(1)}p per kWh` },
+              ...(answer.estimated_cost_pence !== null
+                ? [{ term: `Your ${kwh} kWh`, value: `about ${pence(answer.estimated_cost_pence)}` }]
+                : []),
+            ],
+          }
+        : null
+      : green
+        ? {
+            start: green.start,
+            end: green.end,
+            facts: [
+              { term: "Carbon intensity", value: `${Math.round(green.average_g_per_kwh)}g CO₂ per kWh` },
+              green.estimated_cost_pence !== null && green.average_pence_per_kwh !== null
+                ? {
+                    term: "Agile price then",
+                    value: `${green.average_pence_per_kwh.toFixed(1)}p, about ${pence(green.estimated_cost_pence)}`,
+                  }
+                : { term: "Agile price then", value: "not published yet" },
+            ],
+          }
+        : null;
+  const readoutError = mode === "cheapest" ? windowError : greenError;
 
-      <section className="card answer">
-        <div>
-          <div className="mode" role="group" aria-label="What to optimise for">
-            <button
-              type="button"
-              className={mode === "cheapest" ? "preset on" : "preset"}
-              aria-pressed={mode === "cheapest"}
-              onClick={() => setMode("cheapest")}
-            >
-              Cheapest
-            </button>
-            <button
-              type="button"
-              className={mode === "greenest" ? "preset on" : "preset"}
-              aria-pressed={mode === "greenest"}
-              onClick={() => setMode("greenest")}
-            >
-              Greenest
-            </button>
-          </div>
-          <p className="eyebrow">
-            {mode === "cheapest" ? "Cheapest" : "Lowest-carbon"} {hours} hour window · {regionName}
-          </p>
-          {mode === "cheapest" ? (
-            answer ? (
+  return (
+    <>
+      <AlertLanding />
+      <div className="wrap">
+        <header className="masthead">
+          <h1>GB power market</h1>
+          {freshness ? <p className={freshness.stale ? "updated stale" : "updated"}>{freshness.text}</p> : null}
+        </header>
+
+        <section className="plan" aria-label="Plan when to use electricity">
+          <form className="ask" onSubmit={(event) => event.preventDefault()}>
+            <p className="ask-line">
+              Find the{" "}
+              <select
+                aria-label="Cheapest or greenest"
+                style={{ width: fitWidth(mode) }}
+                value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
+                <option value="cheapest">cheapest</option>
+                <option value="greenest">greenest</option>
+              </select>{" "}
+              <input
+                aria-label="Hours"
+                className="num"
+                type="number"
+                min={0.5}
+                max={24}
+                step={0.5}
+                value={hours}
+                onChange={(event) => setHours(Number(event.target.value))}
+              />{" "}
+              hours to use{" "}
+              <input
+                aria-label="Energy in kWh"
+                className="num"
+                type="number"
+                min={0}
+                max={500}
+                step={0.1}
+                value={kwh}
+                onChange={(event) => setKwh(Number(event.target.value))}
+              />{" "}
+              kWh in{" "}
+              <select
+                aria-label="Region"
+                style={{ width: fitWidth(regionName) }}
+                value={region}
+                onChange={(event) => setRegion(event.target.value)}
+              >
+                {REGIONS.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              .
+            </p>
+            <div className="picks" role="group" aria-label="Quick picks">
+              <span>Or pick a job:</span>
+              {PRESETS.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  className="pick"
+                  aria-pressed={hours === preset.hours && kwh === preset.kwh}
+                  onClick={() => {
+                    setHours(preset.hours);
+                    setKwh(preset.kwh);
+                  }}
+                >
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+            {!validHours(hours) ? <p className="note warn">Hours must be a multiple of 0.5, up to 24.</p> : null}
+          </form>
+
+          <div className="readout" aria-live="polite">
+            {readout ? (
               <>
-                <p className="when">
-                  {londonTime(answer.start)}–{londonTime(answer.end)}
-                  <span> {londonDateLabel(londonDateKey(answer.start))}</span>
-                </p>
-                <p className="price">
-                  {answer.average_pence_per_kwh.toFixed(1)}
-                  <span>p/kWh</span>
-                </p>
-                {answer.estimated_cost_pence !== null ? (
-                  <p className="cost">
-                    About {answer.estimated_cost_pence.toFixed(0)}p ({money(answer.estimated_cost_pence)}) for {kwh} kWh,
-                    spread evenly across the window.
+                <div>
+                  <p className="readout-time">
+                    {londonTime(readout.start)}–{londonTime(readout.end)}
                   </p>
-                ) : null}
+                  <p className="readout-day">{londonDateLabel(londonDateKey(readout.start))}</p>
+                </div>
+                <dl className="readout-facts">
+                  {readout.facts.map((fact) => (
+                    <div key={fact.term}>
+                      <dt>{fact.term}</dt>
+                      <dd>{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </>
             ) : (
-              <p className="when">{windowError ?? "Looking for the cheapest window…"}</p>
-            )
-          ) : green ? (
-            <>
-              <p className="when">
-                {londonTime(green.start)}–{londonTime(green.end)}
-                <span> {londonDateLabel(londonDateKey(green.start))}</span>
+              <p className="readout-wait">
+                {readoutError ?? (mode === "cheapest" ? "Finding the cheapest window…" : "Finding the greenest window…")}
               </p>
-              <p className="price">
-                {Math.round(green.average_g_per_kwh)}
-                <span>gCO₂/kWh forecast</span>
-              </p>
-              <p className="cost">
-                {green.estimated_cost_pence !== null && green.average_pence_per_kwh !== null
-                  ? `Agile price then: ${green.average_pence_per_kwh.toFixed(1)}p/kWh, about ${money(
-                      green.estimated_cost_pence,
-                    )} for ${kwh} kWh.`
-                  : "Agile prices for this window aren't published yet."}
-              </p>
-            </>
-          ) : (
-            <p className="when">{greenError ?? "Looking for the greenest window…"}</p>
-          )}
-        </div>
-        <form
-          className="controls"
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-        >
-          <div className="presets">
-            {PRESETS.map((preset) => (
-              <button
-                key={preset.name}
-                type="button"
-                className={hours === preset.hours && kwh === preset.kwh ? "preset on" : "preset"}
-                onClick={() => {
-                  setHours(preset.hours);
-                  setKwh(preset.kwh);
-                }}
-              >
-                {preset.name}
-              </button>
-            ))}
+            )}
           </div>
-          <label>
-            Hours
-            <input
-              type="number"
-              min={0.5}
-              max={24}
-              step={0.5}
-              value={hours}
-              onChange={(event) => setHours(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            Energy, kWh
-            <input
-              type="number"
-              min={0}
-              max={500}
-              step={0.1}
-              value={kwh}
-              onChange={(event) => setKwh(Number(event.target.value))}
-            />
-          </label>
-          {!validHours(hours) ? <p className="note">Hours must be a multiple of 0.5, up to 24.</p> : null}
-        </form>
-      </section>
 
-      {marketError ? <p className="banner">{marketError}</p> : null}
-
-      <div className="grid">
-        <section className="card">
-          <h2>{mode === "cheapest" ? "Agile prices" : "Carbon intensity forecast"}</h2>
-          <p className="note">
-            {mode === "cheapest"
-              ? `${tariff || "Octopus Agile"} · pence per kWh, as published.`
-              : `${regionName} · grams of CO₂ per kWh, forecast.`}
-          </p>
+          {marketError ? <p className="banner">{marketError}</p> : null}
           {loadingMarket ? (
-            <p className="empty">Loading…</p>
+            <p className="empty">Loading prices…</p>
           ) : mode === "cheapest" ? (
             <Timeline
               points={pricePoints}
               format={(value) => `${value.toFixed(value % 1 === 0 ? 0 : 1)}p`}
-              unitLabel="Pence per kWh"
+              unitLabel={`Agile prices in pence per kWh, including VAT (${tariff || "Octopus Agile"})`}
               windowStart={answer?.start}
               windowEnd={answer?.end}
-              windowLabel="Cheapest window"
+              windowLabel="Your window"
               ariaLabel={`Agile prices from now for ${regionName}`}
             />
           ) : (
             <Timeline
               points={carbonPoints}
               format={(value) => `${Math.round(value)}g`}
-              unitLabel="Grams of CO₂ per kWh"
+              unitLabel={`Forecast grams of CO₂ per kWh in ${regionName}`}
               windowStart={green?.start}
               windowEnd={green?.end}
-              windowLabel="Greenest window"
+              windowLabel="Your window"
               ariaLabel={`Carbon intensity forecast from now for ${regionName}`}
             />
           )}
         </section>
-        <section className="card">
-          <h2>Generation mix</h2>
-          <p className="note">
-            {londonDateLabel(mixDate)}
-            {mixDate !== today ? ", the latest day with generation data." : ""}
-          </p>
-          {loadingMarket ? (
-            <p className="empty">Loading generation…</p>
-          ) : (
-            <MixPanel periods={periods} demand={demand} />
-          )}
-        </section>
       </div>
-      <div className="grid lower">
-        <section className="card">
-          <h2>Imports and exports</h2>
-          <p className="note">Power flowing through Britain's interconnectors, latest half-hour.</p>
-          {loadingMarket || !latestPeriod ? (
-            <p className="empty">Loading interconnectors…</p>
-          ) : (
-            <InterconnectorMap period={latestPeriod} />
-          )}
-        </section>
-        <section className="card">
-          <h2>Price alerts</h2>
+
+      <section className="band" aria-labelledby="now-title">
+        <div className="wrap">
+          <div className="band-head">
+            <h2 id="now-title">The grid right now</h2>
+            <p className="note">
+              {latestPeriod
+                ? `Latest half-hour from Elexon, ${londonTime(latestPeriod.start_time)} on ${londonDateLabel(mixDate)}.`
+                : "Waiting for the latest half-hour from Elexon."}
+            </p>
+          </div>
+          <div className="now-cols">
+            <div>
+              <h3>Where the power comes from</h3>
+              {loadingMarket ? (
+                <p className="empty">Loading generation…</p>
+              ) : (
+                <MixPanel periods={periods} demand={demand} />
+              )}
+            </div>
+            <div>
+              <h3>Imports and exports</h3>
+              {loadingMarket || !latestPeriod ? (
+                <p className="empty">Loading interconnectors…</p>
+              ) : (
+                <InterconnectorMap period={latestPeriod} />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="wrap">
+        <section className="alerts" aria-labelledby="alerts-title">
+          <h2 id="alerts-title">Price alerts</h2>
           <AlertSignup region={region} regionName={regionName} />
         </section>
+        <footer className="legal">
+          <p>{attribution}</p>
+          <p>{CARBON_ATTRIBUTION}</p>
+          <p>
+            Prices from the Octopus Energy API. Built by Ahmed Abdulrahman.{" "}
+            <a href="https://github.com/sima693/gb-power-market">Source code on GitHub</a>
+          </p>
+        </footer>
       </div>
-      <footer className="legal">
-        {attribution}
-        <br />
-        {CARBON_ATTRIBUTION}
-      </footer>
-    </div>
+    </>
   );
 }
 

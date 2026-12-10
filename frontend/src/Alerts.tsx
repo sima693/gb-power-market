@@ -26,35 +26,33 @@ export function AlertSignup({ region, regionName }: { region: string; regionName
       }}
     >
       <p className="alert-lead">
-        Get one email a day when Agile prices in {regionName} drop to your price or lower.
+        Email me when the Agile price in {regionName} falls to{" "}
+        <input
+          aria-label="Alert price in pence per kWh"
+          className="num"
+          type="number"
+          min={-20}
+          max={100}
+          step={0.5}
+          value={threshold}
+          onChange={(event) => setThreshold(Number(event.target.value))}
+        />
+        p per kWh or less.
       </p>
       <div className="alert-fields">
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            placeholder="name@example.com"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (status.kind === "error") setStatus({ kind: "idle" });
-            }}
-            required
-          />
-        </label>
-        <label>
-          Alert me at or below, p/kWh
-          <input
-            type="number"
-            min={-20}
-            max={100}
-            step={0.5}
-            value={threshold}
-            onChange={(event) => setThreshold(Number(event.target.value))}
-          />
-        </label>
-        <button type="submit" className="preset on" disabled={status.kind === "busy"}>
+        <input
+          type="email"
+          aria-label="Email address"
+          autoComplete="email"
+          placeholder="Your email address"
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (status.kind === "error") setStatus({ kind: "idle" });
+          }}
+          required
+        />
+        <button type="submit" className="btn" disabled={status.kind === "busy"}>
           {status.kind === "busy" ? "Sending…" : "Email me"}
         </button>
       </div>
@@ -64,8 +62,8 @@ export function AlertSignup({ region, regionName }: { region: string; regionName
         </p>
       ) : null}
       <p className="note">
-        We'll email you once to confirm. We store only your email, region and price, never share them, and delete them
-        when you unsubscribe. Unconfirmed sign-ups are deleted after 48 hours.
+        At most one email a day. We'll ask you to confirm first. We keep only your email, region and price, never share
+        them, and delete them when you unsubscribe. Unconfirmed sign-ups are deleted after 48 hours.
       </p>
     </form>
   );
@@ -96,13 +94,14 @@ export function AlertLanding() {
   };
 
   return (
-    <section className="card alert-landing" role="dialog" aria-label="Price alert">
+    <section className="landing" role="dialog" aria-label="Price alert">
+      <div className="wrap landing-inner">
       {status.kind === "done" || status.kind === "error" ? (
         <>
           <p className={status.kind === "error" ? "alert-msg error" : "alert-msg"}>{status.message}</p>
           <button
             type="button"
-            className="preset"
+            className="btn quiet"
             onClick={() => {
               clearLink();
               setOpen(false);
@@ -114,7 +113,7 @@ export function AlertLanding() {
       ) : token ? (
         <>
           <p>Confirm that you want price alert emails?</p>
-          <button type="button" className="preset on" disabled={status.kind === "busy"} onClick={() => run(confirmAlert(token))}>
+          <button type="button" className="btn" disabled={status.kind === "busy"} onClick={() => run(confirmAlert(token))}>
             Confirm my alert
           </button>
         </>
@@ -123,7 +122,7 @@ export function AlertLanding() {
           <p>Stop price alert emails and delete your email address?</p>
           <button
             type="button"
-            className="preset on"
+            className="btn"
             disabled={status.kind === "busy"}
             onClick={() => run(unsubscribeAlert(unsubscribeId ?? "", sig ?? ""))}
           >
@@ -131,6 +130,7 @@ export function AlertLanding() {
           </button>
         </>
       )}
+      </div>
     </section>
   );
 }
