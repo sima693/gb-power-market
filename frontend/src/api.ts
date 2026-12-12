@@ -90,8 +90,20 @@ export const REGIONS: { code: string; name: string }[] = [
 
 const apiBase = import.meta.env.VITE_API_BASE ?? "/api";
 
+export const OFFLINE_MESSAGE = "Can't reach the price service right now. Try again in a minute.";
+
+// fetch() rejects with a bare TypeError ("Failed to fetch") when the network or
+// CORS blocks a request. Swap that for a message a visitor can act on.
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${apiBase}${path}`, init);
+  } catch {
+    throw new Error(OFFLINE_MESSAGE);
+  }
+}
+
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${apiBase}${path}`);
+  const response = await request(path);
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
     try {
@@ -163,7 +175,7 @@ export function getGreenest(region: string, hours: number, kwh: number): Promise
 }
 
 async function postJson<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await request(path, {
     method: "POST",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),

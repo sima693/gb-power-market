@@ -48,8 +48,10 @@ const PRESETS = [
 
 // A select is as wide as its longest option; size it to the chosen one so the
 // sentence reads naturally. Archivo bold averages about 0.55em per character.
-function fitWidth(text: string): string {
-  return `calc(${(text.length * 0.55).toFixed(2)}em + 1.1em)`;
+// Browsers with field-sizing (Chrome, Edge) size the select from its text in CSS.
+function fitWidth(text: string): string | undefined {
+  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) return undefined;
+  return `calc(${(text.length * 0.6).toFixed(2)}em + 1.4em)`;
 }
 
 function validHours(hours: number): boolean {
@@ -299,33 +301,38 @@ export function App() {
             {!validHours(hours) ? <p className="note warn">Hours must be a multiple of 0.5, up to 24.</p> : null}
           </form>
 
-          <div className="readout" aria-live="polite">
-            {readout ? (
-              <>
-                <div>
-                  <p className="readout-time">
-                    {londonTime(readout.start)}–{londonTime(readout.end)}
-                  </p>
-                  <p className="readout-day">{londonDateLabel(londonDateKey(readout.start))}</p>
-                </div>
-                <dl className="readout-facts">
-                  {readout.facts.map((fact) => (
-                    <div key={fact.term}>
-                      <dt>{fact.term}</dt>
-                      <dd>{fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
-            ) : (
-              <p className="readout-wait">
-                {readoutError ?? (mode === "cheapest" ? "Finding the cheapest window…" : "Finding the greenest window…")}
-              </p>
-            )}
-          </div>
+          {marketError ? (
+            <p className="banner" role="alert">
+              {marketError}
+            </p>
+          ) : (
+            <div className="readout" aria-live="polite">
+              {readout ? (
+                <>
+                  <div>
+                    <p className="readout-time">
+                      {londonTime(readout.start)}–{londonTime(readout.end)}
+                    </p>
+                    <p className="readout-day">{londonDateLabel(londonDateKey(readout.start))}</p>
+                  </div>
+                  <dl className="readout-facts">
+                    {readout.facts.map((fact) => (
+                      <div key={fact.term}>
+                        <dt>{fact.term}</dt>
+                        <dd>{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              ) : (
+                <p className="readout-wait">
+                  {readoutError ?? (mode === "cheapest" ? "Finding the cheapest window…" : "Finding the greenest window…")}
+                </p>
+              )}
+            </div>
+          )}
 
-          {marketError ? <p className="banner">{marketError}</p> : null}
-          {loadingMarket ? (
+          {marketError ? null : loadingMarket ? (
             <p className="empty">Loading prices…</p>
           ) : mode === "cheapest" ? (
             <Timeline
@@ -364,7 +371,9 @@ export function App() {
           <div className="now-cols">
             <div>
               <h3>Where the power comes from</h3>
-              {loadingMarket ? (
+              {marketError ? (
+                <p className="empty">Not available right now.</p>
+              ) : loadingMarket ? (
                 <p className="empty">Loading generation…</p>
               ) : (
                 <MixPanel periods={periods} demand={demand} />
@@ -372,7 +381,9 @@ export function App() {
             </div>
             <div>
               <h3>Imports and exports</h3>
-              {loadingMarket || !latestPeriod ? (
+              {marketError ? (
+                <p className="empty">Not available right now.</p>
+              ) : loadingMarket || !latestPeriod ? (
                 <p className="empty">Loading interconnectors…</p>
               ) : (
                 <InterconnectorMap period={latestPeriod} />
