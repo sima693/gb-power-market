@@ -118,7 +118,9 @@ Collector tests replay JSON saved from the live APIs on 3 December 2026 (`backen
 
 ## Running in Azure
 
-The API, the half-hour collector, the dashboard and the alert email service (Azure Communication Services with an Azure-managed sending domain, data kept in the UK) are in the resource group `gb-power-rg`. Terraform for that lives in `infra/`. GitHub Actions does not deploy it, because this tenant cannot register an application. Apply from a machine signed in with `az login`.
+The dashboard is at <https://gbpowerprice.dev>, served by GitHub Pages and deployed by `.github/workflows/pages.yml` on every push that touches `frontend/`. The old storage website now only redirects there.
+
+The API, the half-hour collector and the alert email service (Azure Communication Services with an Azure-managed sending domain, data kept in the UK) are in the resource group `gb-power-rg`. Terraform for that lives in `infra/`. GitHub Actions does not deploy it, because this tenant cannot register an application. Apply from a machine signed in with `az login`.
 
 The written daily market brief is not in this version.
 

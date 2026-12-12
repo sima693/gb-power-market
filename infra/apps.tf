@@ -1,8 +1,10 @@
 locals {
   api_image = "${azurerm_container_registry.main.login_server}/gbpower-api:2"
-  # Blob static sites are not in the Container Apps region list this
-  # subscription allows, so the dashboard is a storage website in Spain Central.
-  site_origin = trimsuffix(azurerm_storage_account.web.primary_web_endpoint, "/")
+  # The dashboard is on GitHub Pages at var.site_url. The old storage website
+  # now only redirects there, but stays in CORS for anyone with it open.
+  site_origin  = trimsuffix(azurerm_storage_account.web.primary_web_endpoint, "/")
+  www_site     = replace(var.site_url, "https://", "https://www.")
+  cors_origins = join(",", [var.site_url, local.www_site, local.site_origin])
 }
 
 resource "azurerm_container_app_environment" "main" {
@@ -100,7 +102,7 @@ resource "azurerm_container_app" "api" {
       }
       env {
         name  = "CORS_ORIGINS"
-        value = local.site_origin
+        value = local.cors_origins
       }
       env {
         name  = "EMAIL_BACKEND"
@@ -120,7 +122,7 @@ resource "azurerm_container_app" "api" {
       }
       env {
         name  = "PUBLIC_SITE_URL"
-        value = local.site_origin
+        value = var.site_url
       }
       env {
         name  = "PUBLIC_API_URL"
@@ -282,7 +284,7 @@ resource "azurerm_container_app_job" "collect" {
       }
       env {
         name  = "PUBLIC_SITE_URL"
-        value = local.site_origin
+        value = var.site_url
       }
       env {
         name  = "PUBLIC_API_URL"

@@ -1,7 +1,7 @@
 # Publishes a new version of GB Power Market to Azure from this PC.
 #
-# Needs: Docker Desktop running, Azure CLI signed in (az login), Terraform,
-# and Node (npm). Run from anywhere:  .\scripts\publish.ps1
+# Needs: Docker Desktop running, Azure CLI signed in (az login) and Terraform.
+# The dashboard is not built here: it deploys to GitHub Pages when you push. Run from anywhere:  .\scripts\publish.ps1
 # It stops before changing any infrastructure and asks you to read the plan.
 
 param([string]$Tag = "2")
@@ -12,8 +12,7 @@ $RegistryName = "gbpowerspc6e58670e"
 $Registry = "$RegistryName.azurecr.io"
 $ResourceGroup = "gb-power-rg"
 $Storage = "gbpowerspc6e58670e"
-$ApiBase = "https://gbpower-api.happywave-d6baae1b.spaincentral.azurecontainerapps.io"
-$Site = "https://gbpowerspc6e58670e.z43.web.core.windows.net"
+$Site = "https://gbpowerprice.dev"
 
 # PowerShell does not stop on a failed native command by itself.
 function Step([string]$What, [scriptblock]$Block) {
@@ -42,9 +41,8 @@ Push-Location "$Root\infra"
 try {
     Step "Terraform plan" { terraform plan -out tfplan }
     Write-Host ""
-    Write-Host "Expected: about 5 to add (the email service, its domain, the communication"
-    Write-Host "service, the domain link, the alert secret) and 3 to change (the API and the"
-    Write-Host "two jobs). Nothing should be destroyed. If the plan says destroy, type no."
+    Write-Host "Read the plan above. Nothing should be destroyed: if it says destroy, type no."
+    Write-Host "Changes to the API and jobs (new settings or a new image) are expected."
     $answer = Read-Host "Apply this plan? Type yes to continue"
     if ($answer -ne "yes") { throw "Stopped before applying. Nothing in Azure was changed." }
     Step "Terraform apply" { terraform apply tfplan }
@@ -58,18 +56,12 @@ Write-Host "3/5 Creating the new database tables..." -ForegroundColor Cyan
 Step "Start migration" { az containerapp job start -n gbpower-migrate -g $ResourceGroup -o none }
 Wait-Job "gbpower-migrate"
 
-Write-Host "4/5 Building and uploading the dashboard..." -ForegroundColor Cyan
-Push-Location "$Root\frontend"
-try {
-    $env:VITE_API_BASE = $ApiBase
-    Step "Dashboard build" { npm run build }
-    $key = az storage account keys list -g $ResourceGroup -n $Storage --query "[0].value" -o tsv
-    Step "Dashboard upload" {
-        az storage blob upload-batch --account-name $Storage --destination '$web' --source dist --account-key $key --overwrite true -o none
-    }
-}
-finally {
-    Pop-Location
+# The dashboard itself deploys to GitHub Pages on every push (.github/workflows/pages.yml).
+# The old storage website keeps one page that redirects visitors to the new domain.
+Write-Host "4/5 Pointing the old site at $Site..." -ForegroundColor Cyan
+$key = az storage account keys list -g $ResourceGroup -n $Storage --query "[0].value" -o tsv
+Step "Old site redirect" {
+    az storage blob upload --account-name $Storage --container-name '$web' --name index.html --file "$Root\scripts\old-site\index.html" --content-type "text/html" --account-key $key --overwrite true -o none
 }
 
 Write-Host "5/5 Collecting now, so carbon forecasts appear straight away..." -ForegroundColor Cyan

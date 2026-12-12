@@ -3,6 +3,10 @@ output "api_url" {
 }
 
 output "site_url" {
+  value = var.site_url
+}
+
+output "old_site_url" {
   value = local.site_origin
 }
 
